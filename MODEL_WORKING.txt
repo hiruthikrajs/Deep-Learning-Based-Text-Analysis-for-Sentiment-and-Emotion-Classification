@@ -1,0 +1,94 @@
+MOODDETECTION: STARTUP AND MODEL WORKING
+=======================================
+
+Purpose
+MoodDetection estimates the mood expressed in a text message. The presentation
+GUI uses the project's local ensemble and can optionally request a
+separate Gemini perspective.
+
+Start the presentation GUI
+1. Open the copied MoodDetection-main copy folder in VS Code.
+2. Open the VS Code terminal in that folder and run:
+   .venv/bin/python gui.py
+3. A local browser page should open. If it does not, open the URL printed in
+   the terminal. Keep the terminal running while presenting.
+4. Enter a message or choose an example, then select Analyze mood. The first
+   analysis may take longer while TensorFlow and the model load.
+5. To stop the local server, return to its terminal and press Ctrl+C.
+
+How a prediction works
+1. The browser sends the message to the local Python server. The server uses
+   predict_mood from mood_detection.py.
+2. The classifier loads the saved Keras model, tokenizer, label encoder and
+   configuration from the models folder. These are reused after loading.
+3. The tokenizer converts the message into a sequence of word IDs. The
+   sequence is padded or truncated to the saved maximum length.
+4. An embedding layer maps word IDs to vectors. The LSTM processes the
+   sequence; dense layers produce a softmax score for each mood class.
+4a. A word/character TF-IDF classifier produces a second set of scores.
+    When available, its scores are blended with the LSTM scores (75% and
+      25%, respectively). If unavailable, the LSTM is used alone.
+5. The highest-scoring class is mapped back to a mood name. The GUI shows that
+   score and the other class scores as percentages for comparison.
+6. A score below 50% is shown as Not sure while retaining the model's leading
+   guess. These are model scores, not proof of a person's emotional state or a
+   diagnosis.
+
+Optional Gemini perspective
+Select Also ask Gemini only when desired. This sends the message to Google and
+requires the Gemini configuration described in README.md. Gemini's response is
+separate from the local model prediction. Leave the option unchecked to use
+only the local model.
+
+Training and files
+train_model.py builds the Embedding, LSTM and dense classifier and saves the
+model and preprocessing artifacts. The GUI uses existing artifacts; it does
+not retrain them on each message. Training uses dropout and class weights in
+the script. Retraining is a separate operation.
+gui.py serves the local page; gui.html contains the interface;
+mood_detection.py loads the model and predicts; chatbot.py provides the
+optional Gemini response. main.py remains the original command-line entry
+point.
+Keep the models folder and the project environment with this copied project.
+GUI_README.md also contains launch notes.
+
+How the model is prepared
+1. train_model.py reads the GoEmotions emotion list and the training,
+   development and test TSV files from data. It groups selected emotion
+   labels into Happy, Sad, Angry, Fear and Neutral. It keeps messages that
+   map clearly to one included mood; labels outside these groups are omitted.
+2. A label encoder converts moods to numeric targets. A tokenizer is fitted
+   on the training messages, then each split is converted to padded sequences.
+3. The network combines an embedding layer, an LSTM and dense layers, with
+   dropout during training. A softmax output assigns each class a score.
+4. The script trains with class weights, monitors validation loss and uses
+   early stopping with the best weights restored. It then evaluates on the
+   test split and saves the model and preprocessing artifacts for inference.
+
+Presentation flow: data and mood labels -> tokenization and padding ->
+embedding and LSTM -> class scores -> leading mood and alternatives.
+
+PRESENTATION VERSION UPDATE
+The copy blends the original LSTM (25%) with a word/character TF-IDF and logistic regression classifier (75%). If the candidate artifact is unavailable or has incompatible classes, it falls back to the LSTM.
+The blend weight was chosen on the validation split. On the filtered GoEmotions test split (3,770 messages mapped to one mood), accuracy was 74.9% for the LSTM and 78.2% for the blend; macro F1 was 0.654 and 0.701 respectively. These are dataset-specific results, not guarantees for every message.
+The original LSTM is retained. benchmark_candidate.py contains the evaluation and candidate_metrics.json records the metrics. The GUI adds example moods, a character count, a keyboard shortcut and a copy-result button.
+
+HOW TO RUN THIS PROJECT (PRESENTATION GUI ON THIS MAC)
+
+1. Open VS Code. Choose File > Open Folder and select:
+Downloads/MoodDetection-main copy
+2. Choose Terminal > New Terminal. Paste this command and press Enter:
+cd "$HOME/Downloads/MoodDetection-main copy"
+3. Paste this command and press Enter:
+.venv/bin/python gui.py
+4. Keep the terminal open. The local page should open in your browser.
+If it does not, open the URL printed in the terminal. The first analysis
+may take longer while TensorFlow and the saved model load.
+5. Enter a message or choose an example, then select Analyze mood.
+Also ask Gemini is optional and sends the message to Google.
+6. When finished, focus the running VS Code terminal and press Ctrl+C.
+If the GUI is already running, use its open page or stop the existing
+server before starting it again.
+
+If the copy is moved, change the cd path to its new location. Keep the
+project environment and models folder with the copy.
